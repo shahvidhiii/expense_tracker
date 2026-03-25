@@ -1,0 +1,10 @@
+{
+  "name": "splitcurator",
+  "version": "1.0.0",
+  "description": "SplitCurator - Daily Expense Tracker for College Students",
+  "scripts": {
+    "start": "cd backend && node server.js",
+    "install-backend": "cd backend && npm install",
+    "build": "npm run install-backend"
+  }
+}

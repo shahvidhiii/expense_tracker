@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="SplitCurator — Premium daily expense tracking and smart budgeting for college students."/>
+  <title>SplitCurator | Smart Expense Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css"/>
+  <script src="api.js"></script>
+</head>
+<body>
+
+<!-- ====== AUTH SCREEN ====== -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-icon" style="width:48px;height:48px;">
+        <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1; font-size:24px;">account_balance_wallet</span>
+      </div>
+      <h1 class="font-heading" style="font-size:28px; margin-top:var(--s4);">SplitCurator</h1>
+      <p style="color:var(--text-muted); margin-top:var(--s1);">Track every rupee. Own your finances.</p>
+    </div>
+
+    <!-- Login Form -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="input-premium" id="loginEmail" placeholder="you@college.edu" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="input-premium" id="loginPassword" placeholder="••••••••" required minlength="6"/>
+      </div>
+      <div id="loginError" class="form-error"></div>
+      <button type="submit" class="btn-primary-p" style="width:100%; margin-top:var(--s4);" id="loginBtn">
+        Sign In
+      </button>
+      <p class="auth-switch">
+        New here? <a href="#" onclick="toggleAuthMode(event)">Create an account</a>
+      </p>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input type="text" class="input-premium" id="regName" placeholder="Alex Thompson"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="input-premium" id="regEmail" placeholder="you@college.edu" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="input-premium" id="regPassword" placeholder="Min 6 characters" required minlength="6"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monthly Budget (₹) <span style="color:var(--text-dim)">— optional</span></label>
+        <input type="number" class="input-premium" id="regBudget" placeholder="e.g. 8000"/>
+      </div>
+      <div id="registerError" class="form-error"></div>
+      <button type="submit" class="btn-primary-p" style="width:100%; margin-top:var(--s4);" id="regBtn">
+        Create Account
+      </button>
+      <p class="auth-switch">
+        Already have an account? <a href="#" onclick="toggleAuthMode(event)">Sign in</a>
+      </p>
+    </form>
+  </div>
+</div>
+
+<!-- ====== MAIN APP (hidden until login) ====== -->
+<div class="app-container" id="appContainer" style="display:none;">
+
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">account_balance_wallet</span>
+      </div>
+      <div class="brand-text">
+        <h1>SplitCurator</h1>
+        <span>Expense Tracker</span>
+      </div>
+    </div>
+
+    <nav class="nav-group">
+      <div class="nav-label">Menu</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="material-symbols-outlined">grid_view</span>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="showPage('add-expense')" id="nav-add-expense">
+        <span class="material-symbols-outlined">edit_note</span>
+        <span>Log Expense</span>
+      </div>
+      <div class="nav-item" onclick="showPage('history')" id="nav-history">
+        <span class="material-symbols-outlined">history</span>
+        <span>History</span>
+      </div>
+      <div class="nav-item" onclick="showPage('weekly')" id="nav-weekly">
+        <span class="material-symbols-outlined">date_range</span>
+        <span>Weekly Report</span>
+      </div>
+      <div class="nav-item" onclick="showPage('monthly')" id="nav-monthly">
+        <span class="material-symbols-outlined">calendar_month</span>
+        <span>Monthly Report</span>
+      </div>
+    </nav>
+
+    <nav class="nav-group">
+      <div class="nav-label">Account</div>
+      <div class="nav-item" onclick="showPage('budget')" id="nav-budget">
+        <span class="material-symbols-outlined">savings</span>
+        <span>Budget Settings</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="add-expense-btn-main" onclick="showPage('add-expense')">
+        <span class="material-symbols-outlined">add</span>
+        Log Today's Expense
+      </button>
+      <div class="nav-item" style="padding:var(--s2) var(--s4); font-size:12px; margin-top:var(--s4); color:var(--danger);" onclick="handleLogout()">
+        <span class="material-symbols-outlined" style="font-size:16px;">logout</span>
+        <span>Sign Out</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Viewport -->
+  <main class="main-viewport">
+    <header class="top-header">
+      <button style="background:transparent; border:none; padding:4px; cursor:pointer;" onclick="toggleSidebar()">
+        <span class="material-symbols-outlined" style="color:var(--primary);">menu</span>
+      </button>
+      <h2 style="font-size:18px;" class="font-heading">SplitCurator</h2>
+      <button style="background:var(--primary-soft); border:none; width:32px; height:32px; border-radius:var(--r-md); cursor:pointer;" onclick="showPage('add-expense')">
+        <span class="material-symbols-outlined" style="color:var(--primary); font-size:18px;">add</span>
+      </button>
+    </header>
+
+    <div class="page-content">
+
+      <!-- ===== DASHBOARD PAGE ===== -->
+      <section class="page active" id="page-dashboard">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Dashboard</h2>
+            <div class="subtitle" id="dashGreeting">Welcome back!</div>
+          </div>
+          <div class="header-stats">
+            <div class="stat-label">This Month</div>
+            <div class="stat-value" id="dashMonthTotal">₹0</div>
+          </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <div class="summary-grid" id="dashCards">
+          <div class="premium-card">
+            <div class="card-icon-box" style="background:var(--danger-soft); color:var(--danger);">
+              <span class="material-symbols-outlined">restaurant</span>
+            </div>
+            <div class="card-label">Today's Spend</div>
+            <div class="card-amount" id="dashTodayTotal">₹0</div>
+            <div class="card-meta" id="dashTodayMeta">No expenses logged yet</div>
+          </div>
+          <div class="premium-card">
+            <div class="card-icon-box" style="background:var(--success-soft); color:var(--success);">
+              <span class="material-symbols-outlined">trending_down</span>
+            </div>
+            <div class="card-label">Daily Average</div>
+            <div class="card-amount" id="dashDailyAvg">₹0</div>
+            <div class="card-meta">Based on this month</div>
+          </div>
+          <div class="premium-card">
+            <div class="card-icon-box" style="background:var(--accent-soft); color:var(--accent);">
+              <span class="material-symbols-outlined">savings</span>
+            </div>
+            <div class="card-label">Budget Left</div>
+            <div class="card-amount" id="dashBudgetLeft">—</div>
+            <div class="card-meta" id="dashBudgetMeta">Set a budget to track</div>
+          </div>
+        </div>
+
+        <!-- Recent Expenses -->
+        <div class="section-title-bar">
+          <div class="section-title">Recent Expenses</div>
+          <button class="btn-pill" style="font-size:10px; padding:6px 12px;" onclick="showPage('history')">View All</button>
+        </div>
+        <div class="expense-list" id="dashRecentList">
+          <div class="empty-state">
+            <span class="material-symbols-outlined" style="font-size:48px; color:var(--text-dim);">receipt_long</span>
+            <p>No expenses yet. Start by logging today's spending!</p>
+            <button class="btn-pill" onclick="showPage('add-expense')" style="margin-top:var(--s4);">Log First Expense</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== LOG EXPENSE PAGE ===== -->
+      <section class="page" id="page-add-expense">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Log Expense</h2>
+            <div class="subtitle">Track your daily spending by category</div>
+          </div>
+        </header>
+
+        <div class="premium-card" style="padding:var(--s8);">
+          <form id="expenseForm" onsubmit="handleAddExpense(event)">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input type="date" class="input-premium" id="expDate" required/>
+            </div>
+
+            <div class="category-grid">
+              <div class="category-input-card">
+                <div class="cat-icon" style="background:var(--warning-soft); color:var(--warning);">🌅</div>
+                <div class="cat-info">
+                  <label class="form-label" for="expBreakfast">Breakfast</label>
+                  <input type="number" class="input-premium" id="expBreakfast" placeholder="₹ 0" min="0" step="1"/>
+                </div>
+              </div>
+              <div class="category-input-card">
+                <div class="cat-icon" style="background:var(--accent-soft); color:var(--accent);">🍛</div>
+                <div class="cat-info">
+                  <label class="form-label" for="expLunch">Lunch</label>
+                  <input type="number" class="input-premium" id="expLunch" placeholder="₹ 0" min="0" step="1"/>
+                </div>
+              </div>
+              <div class="category-input-card">
+                <div class="cat-icon" style="background:var(--danger-soft); color:var(--danger);">🍽️</div>
+                <div class="cat-info">
+                  <label class="form-label" for="expDinner">Dinner</label>
+                  <input type="number" class="input-premium" id="expDinner" placeholder="₹ 0" min="0" step="1"/>
+                </div>
+              </div>
+              <div class="category-input-card">
+                <div class="cat-icon" style="background:var(--success-soft); color:var(--success);">🚌</div>
+                <div class="cat-info">
+                  <label class="form-label" for="expTravel">Travel</label>
+                  <input type="number" class="input-premium" id="expTravel" placeholder="₹ 0" min="0" step="1"/>
+                </div>
+              </div>
+              <div class="category-input-card" style="grid-column: span 2;">
+                <div class="cat-icon" style="background:var(--surface-low); color:var(--text-muted);">📦</div>
+                <div class="cat-info">
+                  <label class="form-label" for="expOther">Other</label>
+                  <input type="number" class="input-premium" id="expOther" placeholder="₹ 0" min="0" step="1"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:var(--s4);">
+              <label class="form-label">Note (optional)</label>
+              <input type="text" class="input-premium" id="expNote" placeholder="e.g. Birthday party dinner..." maxlength="200"/>
+            </div>
+
+            <!-- Live Total -->
+            <div class="live-total-bar" id="liveTotalBar">
+              <span>Day Total</span>
+              <span class="live-total-amount" id="liveTotal">₹0</span>
+            </div>
+
+            <div id="expenseFormError" class="form-error"></div>
+            <div id="expenseFormSuccess" class="form-success"></div>
+
+            <button type="submit" class="btn-primary-p" style="width:100%; margin-top:var(--s4);" id="expSubmitBtn">
+              <span class="material-symbols-outlined" style="font-size:18px;">check_circle</span>
+              Save Expense
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===== HISTORY PAGE ===== -->
+      <section class="page" id="page-history">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Expense History</h2>
+            <div class="subtitle">All your tracked expenses</div>
+          </div>
+        </header>
+
+        <div class="filter-bar">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">From</label>
+            <input type="date" class="input-premium" id="histFrom"/>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">To</label>
+            <input type="date" class="input-premium" id="histTo"/>
+          </div>
+          <button class="btn-pill" onclick="loadHistory()" style="align-self:flex-end;">Filter</button>
+        </div>
+
+        <div class="expense-list" id="historyList">
+          <div class="empty-state">
+            <span class="material-symbols-outlined" style="font-size:48px; color:var(--text-dim);">search</span>
+            <p>Loading your expenses...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== WEEKLY REPORT ===== -->
+      <section class="page" id="page-weekly">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Weekly Report</h2>
+            <div class="subtitle">Last 7 days at a glance</div>
+          </div>
+          <div class="header-stats">
+            <div class="stat-label">Week Total</div>
+            <div class="stat-value" id="weekTotal">₹0</div>
+          </div>
+        </header>
+
+        <div class="summary-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="premium-card">
+            <div class="card-label">Daily Average</div>
+            <div class="card-amount" id="weekAvg">₹0</div>
+            <div class="card-meta" id="weekDays">0 days tracked</div>
+          </div>
+          <div class="premium-card">
+            <div class="card-label">Highest Day</div>
+            <div class="card-amount" id="weekHighAmt">₹0</div>
+            <div class="card-meta" id="weekHighDate">—</div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin:var(--s6) 0 var(--s4);">Category Breakdown</div>
+        <div class="cat-breakdown" id="weekBreakdown"></div>
+
+        <div class="section-title" style="margin:var(--s8) 0 var(--s4);">Daily Details</div>
+        <div class="expense-list" id="weekDailyList"></div>
+      </section>
+
+      <!-- ===== MONTHLY REPORT ===== -->
+      <section class="page" id="page-monthly">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Monthly Report</h2>
+            <div class="subtitle" id="monthLabel">Current Month</div>
+          </div>
+          <div class="header-stats">
+            <div class="stat-label">Month Total</div>
+            <div class="stat-value" id="monthTotal">₹0</div>
+          </div>
+        </header>
+
+        <div class="form-group" style="max-width:200px; margin-bottom:var(--s6);">
+          <label class="form-label">Select Month</label>
+          <input type="month" class="input-premium" id="monthPicker" onchange="loadMonthlySummary()"/>
+        </div>
+
+        <div class="summary-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+          <div class="premium-card">
+            <div class="card-label">Daily Average</div>
+            <div class="card-amount" id="monthAvg">₹0</div>
+          </div>
+          <div class="premium-card">
+            <div class="card-label">Days Tracked</div>
+            <div class="card-amount" id="monthDaysTracked">0</div>
+          </div>
+          <div class="premium-card">
+            <div class="card-label">Budget Used</div>
+            <div class="card-amount" id="monthBudgetPct">—</div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin:var(--s6) 0 var(--s4);">Category Analytics</div>
+        <div class="cat-breakdown" id="monthBreakdown"></div>
+      </section>
+
+      <!-- ===== BUDGET SETTINGS ===== -->
+      <section class="page" id="page-budget">
+        <header class="page-header">
+          <div class="page-title-group">
+            <h2>Budget Settings</h2>
+            <div class="subtitle">Control your monthly spending limit</div>
+          </div>
+        </header>
+
+        <div class="premium-card" style="padding:var(--s8); max-width:440px;">
+          <form onsubmit="handleBudgetUpdate(event)">
+            <div class="form-group">
+              <label class="form-label">Monthly Budget (₹)</label>
+              <input type="number" class="input-premium" id="budgetInput" placeholder="e.g. 8000" min="0" step="100"/>
+            </div>
+            <div class="card-meta" style="margin-bottom:var(--s4);">Set to 0 to disable budget tracking.</div>
+            <div id="budgetMsg" class="form-success"></div>
+            <button type="submit" class="btn-primary-p" style="width:100%;">Update Budget</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Right Panel -->
+  <aside class="right-panel" id="rightPanel">
+    <div class="curator-box">
+      <div class="curator-header">
+        <div class="curator-icon">
+          <span class="material-symbols-outlined">auto_awesome</span>
+        </div>
+        <div class="curator-name">Smart Insights</div>
+      </div>
+      <div class="curator-msg" id="insightMsg">Loading insights...</div>
+      <div class="spending-chart-box">
+        <div class="stat-label" style="font-size:10px; margin-bottom:var(--s2);">This Month by Category</div>
+        <div class="chart-bars" id="insightChart">
+          <div class="chart-col"><div class="bar-wrap"><div class="bar-fill" style="height:0;"></div></div><span class="chart-label">Bkfst</span></div>
+          <div class="chart-col"><div class="bar-wrap"><div class="bar-fill" style="height:0;"></div></div><span class="chart-label">Lunch</span></div>
+          <div class="chart-col"><div class="bar-wrap"><div class="bar-fill" style="height:0;"></div></div><span class="chart-label">Dinnr</span></div>
+          <div class="chart-col"><div class="bar-wrap"><div class="bar-fill" style="height:0;"></div></div><span class="chart-label">Trvl</span></div>
+          <div class="chart-col"><div class="bar-wrap"><div class="bar-fill" style="height:0;"></div></div><span class="chart-label">Other</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Budget Progress -->
+    <div class="premium-card" style="padding:var(--s5); background:var(--surface-low); border:none;" id="budgetWidget">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:var(--s3);">
+        <div class="stat-label">Budget Progress</div>
+        <div style="font-size:12px; font-weight:700; color:var(--accent);" id="budgetPctLabel">—</div>
+      </div>
+      <h4 style="font-size:15px; margin-bottom:var(--s2);" id="budgetAmtLabel">Set a monthly budget</h4>
+      <div style="height:4px; width:100%; background:var(--surface-high); border-radius:10px; overflow:hidden;">
+        <div style="height:100%; width:0%; transition:width 0.8s ease;" id="budgetProgressBar"></div>
+      </div>
+      <div class="card-meta" style="margin-top:var(--s2);" id="budgetRemLabel"></div>
+    </div>
+
+    <!-- Profile -->
+    <div class="profile-cell">
+      <div class="profile-avatar" id="profileInitials">?</div>
+      <div class="profile-info">
+        <div class="profile-user-name" id="profileName">User</div>
+        <div class="profile-user-rank" id="profileEmail">—</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  // ============================
+  // APP STATE & INITIALIZATION
+  // ============================
+  const today = new Date().toISOString().split('T')[0];
+
+  window.addEventListener('load', () => {
+    if (Auth.isLoggedIn()) {
+      showApp();
+    } else {
+      showAuthScreen();
+    }
+  });
+
+  function showAuthScreen() {
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('appContainer').style.display = 'none';
+  }
+
+  function showApp() {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appContainer').style.display = 'flex';
+    initApp();
+  }
+
+  async function initApp() {
+    const user = Auth.getUser();
+    if (user) updateProfileUI(user);
+
+    // Set default date for expense form
+    document.getElementById('expDate').value = today;
+
+    // Set default month picker
+    document.getElementById('monthPicker').value = today.substring(0, 7);
+
+    // Load dashboard data
+    loadDashboard();
+
+    // Setup live total calculator
+    ['expBreakfast','expLunch','expDinner','expTravel','expOther'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLiveTotal);
+    });
+  }
+
+  function updateProfileUI(user) {
+    const initials = (user.name || 'U').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    document.getElementById('profileInitials').textContent = initials;
+    document.getElementById('profileName').textContent = user.name || 'Student';
+    document.getElementById('profileEmail').textContent = user.email || '';
+    document.getElementById('dashGreeting').textContent = `Welcome back, ${(user.name || 'Student').split(' ')[0]}!`;
+
+    if (user.monthlyBudget > 0) {
+      document.getElementById('budgetInput').value = user.monthlyBudget;
+    }
+  }
+
+  // ============================
+  // AUTH HANDLERS
+  // ============================
+  function toggleAuthMode(e) {
+    e.preventDefault();
+    const login = document.getElementById('loginForm');
+    const reg = document.getElementById('registerForm');
+    login.style.display = login.style.display === 'none' ? 'block' : 'none';
+    reg.style.display = reg.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const errEl = document.getElementById('loginError');
+    errEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+
+    try {
+      const res = await AuthAPI.login(
+        document.getElementById('loginEmail').value,
+        document.getElementById('loginPassword').value
+      );
+      Auth.setToken(res.data.token);
+      Auth.setUser(res.data);
+      showApp();
+      showToast('Welcome back! 👋', 'success');
+    } catch (err) {
+      errEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    const btn = document.getElementById('regBtn');
+    const errEl = document.getElementById('registerError');
+    errEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Creating account...';
+
+    try {
+      const res = await AuthAPI.register(
+        document.getElementById('regName').value,
+        document.getElementById('regEmail').value,
+        document.getElementById('regPassword').value
+      );
+      Auth.setToken(res.data.token);
+      Auth.setUser(res.data);
+
+      // Set budget if provided
+      const budget = parseInt(document.getElementById('regBudget').value);
+      if (budget > 0) {
+        await AuthAPI.updateBudget(budget);
+        const u = Auth.getUser();
+        u.monthlyBudget = budget;
+        Auth.setUser(u);
+      }
+
+      showApp();
+      showToast('Account created! Start tracking 🎉', 'success');
+    } catch (err) {
+      errEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+    }
+  }
+
+  function handleLogout() {
+    Auth.clear();
+    showAuthScreen();
+    showToast('Signed out', 'info');
+  }
+
+  // ============================
+  // DASHBOARD
+  // ============================
+  async function loadDashboard() {
+    try {
+      // Today's expense
+      try {
+        const todayRes = await ExpenseAPI.getByDate(today);
+        const t = todayRes.data;
+        document.getElementById('dashTodayTotal').textContent = '₹' + t.total;
+        document.getElementById('dashTodayMeta').textContent =
+          `B:₹${t.breakfast} L:₹${t.lunch} D:₹${t.dinner} T:₹${t.travel}`;
+      } catch {
+        document.getElementById('dashTodayTotal').textContent = '₹0';
+        document.getElementById('dashTodayMeta').textContent = 'Nothing logged today';
+      }
+
+      // Monthly summary
+      const month = today.substring(0, 7);
+      try {
+        const mRes = await ExpenseAPI.monthlySummary(month);
+        document.getElementById('dashMonthTotal').textContent = '₹' + mRes.summary.total;
+        document.getElementById('dashDailyAvg').textContent = '₹' + mRes.dailyAverage;
+
+        // Budget card
+        if (mRes.budgetInfo) {
+          const bi = mRes.budgetInfo;
+          document.getElementById('dashBudgetLeft').textContent = '₹' + Math.max(0, bi.remaining);
+          document.getElementById('dashBudgetMeta').textContent = `${bi.percentUsed}% of ₹${bi.budget} used`;
+          updateBudgetWidget(bi);
+        }
+
+        // Update insight chart
+        updateInsightChart(mRes.summary);
+        updateInsightMsg(mRes);
+      } catch {
+        // No data yet
+      }
+
+      // Recent expenses
+      try {
+        const recRes = await ExpenseAPI.getAll({ limit: 5 });
+        renderRecentExpenses(recRes.data);
+      } catch {
+        // Empty
+      }
+    } catch (err) {
+      console.error('Dashboard load error:', err);
+    }
+  }
+
+  function renderRecentExpenses(expenses) {
+    const container = document.getElementById('dashRecentList');
+    if (!expenses || expenses.length === 0) {
+      container.innerHTML = `<div class="empty-state">
+        <span class="material-symbols-outlined" style="font-size:48px; color:var(--text-dim);">receipt_long</span>
+        <p>No expenses yet. Start by logging today's spending!</p>
+        <button class="btn-pill" onclick="showPage('add-expense')" style="margin-top:var(--s4);">Log First Expense</button>
+      </div>`;
+      return;
+    }
+
+    container.innerHTML = expenses.map(exp => {
+      const cats = [];
+      if (exp.breakfast > 0) cats.push(`B:₹${exp.breakfast}`);
+      if (exp.lunch > 0) cats.push(`L:₹${exp.lunch}`);
+      if (exp.dinner > 0) cats.push(`D:₹${exp.dinner}`);
+      if (exp.travel > 0) cats.push(`T:₹${exp.travel}`);
+      if (exp.other > 0) cats.push(`O:₹${exp.other}`);
+
+      return `<div class="expense-item" onclick="loadDateExpense('${exp.date}')">
+        <div class="expense-category-icon">📅</div>
+        <div class="expense-info">
+          <div class="expense-name">${formatDate(exp.date)}</div>
+          <div class="expense-sub">${cats.join(' • ') || 'No categories'}${exp.note ? ' — ' + exp.note : ''}</div>
+        </div>
+        <div class="expense-right">
+          <div class="expense-total">₹${exp.total}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function updateInsightChart(summary) {
+    const cats = ['breakfast','lunch','dinner','travel','other'];
+    const labels = ['Bkfst','Lunch','Dinnr','Trvl','Other'];
+    const colors = ['var(--warning)','var(--accent)','var(--danger)','var(--success)','var(--text-muted)'];
+    const maxVal = Math.max(...cats.map(c => summary[c]), 1);
+
+    const container = document.getElementById('insightChart');
+    container.innerHTML = cats.map((cat, i) => {
+      const pct = Math.round((summary[cat] / maxVal) * 100);
+      return `<div class="chart-col">
+        <div class="bar-wrap"><div class="bar-fill" style="height:${pct}%; background:${colors[i]};"></div></div>
+        <span class="chart-label">${labels[i]}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function updateInsightMsg(monthData) {
+    const s = monthData.summary;
+    const cats = [
+      { name: 'Breakfast', val: s.breakfast },
+      { name: 'Lunch', val: s.lunch },
+      { name: 'Dinner', val: s.dinner },
+      { name: 'Travel', val: s.travel },
+      { name: 'Other', val: s.other },
+    ].sort((a, b) => b.val - a.val);
+
+    const top = cats[0];
+    const pct = s.total > 0 ? Math.round((top.val / s.total) * 100) : 0;
+
+    document.getElementById('insightMsg').textContent =
+      s.total > 0
+        ? `"${top.name}" is your top spend category at ${pct}% of total. Your daily average is ₹${monthData.dailyAverage}.`
+        : 'Start logging expenses to get personalized insights!';
+  }
+
+  function updateBudgetWidget(bi) {
+    const pct = Math.min(bi.percentUsed, 100);
+    const color = pct >= 90 ? 'var(--danger)' : pct >= 75 ? 'var(--warning)' : 'var(--accent)';
+    document.getElementById('budgetPctLabel').textContent = bi.percentUsed + '%';
+    document.getElementById('budgetPctLabel').style.color = color;
+    document.getElementById('budgetAmtLabel').textContent = `₹${bi.spent} of ₹${bi.budget}`;
+    document.getElementById('budgetProgressBar').style.width = pct + '%';
+    document.getElementById('budgetProgressBar').style.background = color;
+    document.getElementById('budgetRemLabel').textContent =
+      bi.remaining > 0 ? `₹${bi.remaining} remaining` : 'Budget exceeded!';
+  }
+
+  // ============================
+  // LOG EXPENSE
+  // ============================
+  function updateLiveTotal() {
+    const vals = ['expBreakfast','expLunch','expDinner','expTravel','expOther']
+      .map(id => parseInt(document.getElementById(id).value) || 0);
+    const total = vals.reduce((a, b) => a + b, 0);
+    document.getElementById('liveTotal').textContent = '₹' + total;
+  }
+
+  async function handleAddExpense(e) {
+    e.preventDefault();
+    const btn = document.getElementById('expSubmitBtn');
+    const errEl = document.getElementById('expenseFormError');
+    const sucEl = document.getElementById('expenseFormSuccess');
+    errEl.textContent = '';
+    sucEl.textContent = '';
+    btn.disabled = true;
+
+    try {
+      const data = {
+        date: document.getElementById('expDate').value,
+        breakfast: parseInt(document.getElementById('expBreakfast').value) || 0,
+        lunch: parseInt(document.getElementById('expLunch').value) || 0,
+        dinner: parseInt(document.getElementById('expDinner').value) || 0,
+        travel: parseInt(document.getElementById('expTravel').value) || 0,
+        other: parseInt(document.getElementById('expOther').value) || 0,
+        note: document.getElementById('expNote').value,
+      };
+
+      const res = await ExpenseAPI.add(data);
+      sucEl.textContent = `✅ Saved! Total for ${data.date}: ₹${res.data.total}`;
+      showToast('Expense saved! ✅', 'success');
+
+      // Show budget warning if any
+      if (res.budgetWarning) {
+        showToast(res.budgetWarning.message, res.budgetWarning.level === 'critical' ? 'error' : 'warning');
+      }
+
+      // Refresh dashboard
+      loadDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function loadDateExpense(date) {
+    showPage('add-expense');
+    document.getElementById('expDate').value = date;
+
+    // Load existing data for that date
+    ExpenseAPI.getByDate(date).then(res => {
+      const d = res.data;
+      document.getElementById('expBreakfast').value = d.breakfast || '';
+      document.getElementById('expLunch').value = d.lunch || '';
+      document.getElementById('expDinner').value = d.dinner || '';
+      document.getElementById('expTravel').value = d.travel || '';
+      document.getElementById('expOther').value = d.other || '';
+      document.getElementById('expNote').value = d.note || '';
+      updateLiveTotal();
+    }).catch(() => {
+      // New entry for this date
+      ['expBreakfast','expLunch','expDinner','expTravel','expOther','expNote'].forEach(id =>
+        document.getElementById(id).value = ''
+      );
+      updateLiveTotal();
+    });
+  }
+
+  // ============================
+  // HISTORY
+  // ============================
+  async function loadHistory() {
+    const container = document.getElementById('historyList');
+    container.innerHTML = '<div class="empty-state"><p>Loading...</p></div>';
+
+    try {
+      const params = { limit: 50 };
+      const from = document.getElementById('histFrom').value;
+      const to = document.getElementById('histTo').value;
+      if (from) params.from = from;
+      if (to) params.to = to;
+
+      const res = await ExpenseAPI.getAll(params);
+
+      if (res.data.length === 0) {
+        container.innerHTML = `<div class="empty-state">
+          <span class="material-symbols-outlined" style="font-size:48px; color:var(--text-dim);">event_busy</span>
+          <p>No expenses found for this period.</p>
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = res.data.map(exp => `
+        <div class="expense-item" onclick="loadDateExpense('${exp.date}')">
+          <div class="expense-category-icon">📅</div>
+          <div class="expense-info">
+            <div class="expense-name">${formatDate(exp.date)}</div>
+            <div class="expense-sub">B:₹${exp.breakfast} • L:₹${exp.lunch} • D:₹${exp.dinner} • T:₹${exp.travel} • O:₹${exp.other}${exp.note ? ' — '+exp.note : ''}</div>
+          </div>
+          <div class="expense-right">
+            <div class="expense-total">₹${exp.total}</div>
+            <button class="btn-delete" onclick="event.stopPropagation(); deleteExpense('${exp.date}')">
+              <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      container.innerHTML = `<div class="empty-state"><p>Error: ${err.message}</p></div>`;
+    }
+  }
+
+  async function deleteExpense(date) {
+    if (!confirm(`Delete expense for ${formatDate(date)}?`)) return;
+    try {
+      await ExpenseAPI.delete(date);
+      showToast('Expense deleted', 'info');
+      loadHistory();
+      loadDashboard();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  // ============================
+  // WEEKLY REPORT
+  // ============================
+  async function loadWeeklySummary() {
+    try {
+      const res = await ExpenseAPI.weeklySummary();
+      document.getElementById('weekTotal').textContent = '₹' + res.summary.total;
+      document.getElementById('weekAvg').textContent = '₹' + res.dailyAverage;
+      document.getElementById('weekDays').textContent = res.daysTracked + ' days tracked';
+      document.getElementById('weekHighAmt').textContent = res.highestDay ? '₹' + res.highestDay.total : '₹0';
+      document.getElementById('weekHighDate').textContent = res.highestDay ? formatDate(res.highestDay.date) : '—';
+
+      renderCategoryBreakdown('weekBreakdown', res.summary);
+      renderDailyList('weekDailyList', res.dailyBreakdown);
+    } catch (err) {
+      document.getElementById('weekDailyList').innerHTML =
+        `<div class="empty-state"><p>${err.message}</p></div>`;
+    }
+  }
+
+  // ============================
+  // MONTHLY REPORT
+  // ============================
+  async function loadMonthlySummary() {
+    const month = document.getElementById('monthPicker').value || today.substring(0, 7);
+    document.getElementById('monthLabel').textContent = formatMonth(month);
+
+    try {
+      const res = await ExpenseAPI.monthlySummary(month);
+      document.getElementById('monthTotal').textContent = '₹' + res.summary.total;
+      document.getElementById('monthAvg').textContent = '₹' + res.dailyAverage;
+      document.getElementById('monthDaysTracked').textContent = res.daysTracked;
+
+      if (res.budgetInfo) {
+        document.getElementById('monthBudgetPct').textContent = res.budgetInfo.percentUsed + '%';
+        document.getElementById('monthBudgetPct').style.color =
+          res.budgetInfo.percentUsed >= 90 ? 'var(--danger)' :
+          res.budgetInfo.percentUsed >= 75 ? 'var(--warning)' : 'var(--accent)';
+      } else {
+        document.getElementById('monthBudgetPct').textContent = '—';
+      }
+
+      renderCategoryBreakdown('monthBreakdown', res.summary);
+    } catch (err) {
+      document.getElementById('monthBreakdown').innerHTML =
+        `<div class="empty-state"><p>${err.message}</p></div>`;
+    }
+  }
+
+  // ============================
+  // BUDGET
+  // ============================
+  async function handleBudgetUpdate(e) {
+    e.preventDefault();
+    const msgEl = document.getElementById('budgetMsg');
+    const val = parseInt(document.getElementById('budgetInput').value) || 0;
+
+    try {
+      await AuthAPI.updateBudget(val);
+      const u = Auth.getUser();
+      u.monthlyBudget = val;
+      Auth.setUser(u);
+      msgEl.textContent = val > 0 ? `✅ Budget set to ₹${val}/month` : '✅ Budget tracking disabled';
+      showToast('Budget updated!', 'success');
+      loadDashboard();
+    } catch (err) {
+      msgEl.textContent = '';
+      showToast(err.message, 'error');
+    }
+  }
+
+  // ============================
+  // SHARED RENDER HELPERS
+  // ============================
+  function renderCategoryBreakdown(containerId, summary) {
+    const cats = [
+      { name: 'Breakfast', key: 'breakfast', emoji: '🌅', color: 'var(--warning)' },
+      { name: 'Lunch', key: 'lunch', emoji: '🍛', color: 'var(--accent)' },
+      { name: 'Dinner', key: 'dinner', emoji: '🍽️', color: 'var(--danger)' },
+      { name: 'Travel', key: 'travel', emoji: '🚌', color: 'var(--success)' },
+      { name: 'Other', key: 'other', emoji: '📦', color: 'var(--text-muted)' },
+    ];
+
+    const total = summary.total || 1;
+    document.getElementById(containerId).innerHTML = cats.map(c => {
+      const pct = Math.round((summary[c.key] / total) * 100);
+      return `<div class="cat-bar-row">
+        <div class="cat-bar-label">${c.emoji} ${c.name}</div>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width:${pct}%; background:${c.color};"></div>
+        </div>
+        <div class="cat-bar-value">₹${summary[c.key]} <span style="color:var(--text-dim);">(${pct}%)</span></div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDailyList(containerId, days) {
+    const container = document.getElementById(containerId);
+    if (!days || days.length === 0) {
+      container.innerHTML = '<div class="empty-state"><p>No data for this period.</p></div>';
+      return;
+    }
+    container.innerHTML = days.map(d => `
+      <div class="expense-item" onclick="loadDateExpense('${d.date}')">
+        <div class="expense-category-icon">📅</div>
+        <div class="expense-info">
+          <div class="expense-name">${formatDate(d.date)}</div>
+          <div class="expense-sub">B:₹${d.breakfast} • L:₹${d.lunch} • D:₹${d.dinner} • T:₹${d.travel} • O:₹${d.other}</div>
+        </div>
+        <div class="expense-right">
+          <div class="expense-total">₹${d.total}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============================
+  // NAVIGATION
+  // ============================
+  function showPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + pageId);
+    if (navEl) navEl.classList.add('active');
+
+    // Load data based on page
+    if (pageId === 'dashboard') loadDashboard();
+    if (pageId === 'history') loadHistory();
+    if (pageId === 'weekly') loadWeeklySummary();
+    if (pageId === 'monthly') loadMonthlySummary();
+
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('mobileOverlay').classList.remove('visible');
+    }
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('mobileOverlay').classList.toggle('visible');
+  }
+
+  // ============================
+  // UTILITIES
+  // ============================
+  function formatDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function formatMonth(monthStr) {
+    const [y, m] = monthStr.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return months[parseInt(m) - 1] + ' ' + y;
+  }
+
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = msg;
+    container.appendChild(toast);
+
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3500);
+  }
+</script>
+
+</body>
+</html>
